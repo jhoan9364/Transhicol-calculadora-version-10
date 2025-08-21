@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Conversión de Petróleo con Tarifas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            font-size: 102%;
+        }
+        .results-label-base { 
+            @apply text-sm font-medium text-slate-600;
+        }
+        .results-value-base { 
+            @apply mt-1 text-lg font-semibold text-slate-800;
+        }
+        #messageArea {
+            min-height: 24px;
+        }
+        .optional-field-group {
+            @apply mt-4 pt-4 border-t border-slate-300;
+        }
+        .header-logo {
+            max-width: 208px;
+            height: auto; 
+            margin-bottom: 1rem; 
+        }
+        .text-increased-10 {
+            font-size: calc(1em * 1.1);
+        }
+        .results-value-enlarged {
+            font-size: calc(1.5rem * 1.21);
+            font-weight: bold;
+        }
+        .results-section-title-enlarged {
+            font-size: calc(1rem * 1.716);
+        }
+        .input-label-enlarged {
+             font-size: calc(0.875rem * 1.21);
+        }
+        .input-font-increased input, .input-font-increased span {
+             font-size: calc(1em * 1.21);
+        }
+        .button-font-increased {
+            font-size: calc(1rem * 1.43);
+        }
+        .formulas-card {
+            @apply bg-slate-100 p-4 rounded-lg shadow border border-slate-200; 
+        }
+        .formulas-title {
+            @apply text-lg font-semibold text-sky-700 mb-3;
+        }
+        .formulas-list {
+            @apply list-disc list-inside space-y-1 text-slate-700;
+        }
+        .formulas-list li {
+            @apply text-sm;
+        }
+        .main-card {
+             @apply bg-slate-50 shadow-2xl rounded-2xl p-6 md:p-8 w-full border border-slate-200;
+        }
+        #tarifas-content, #peso-content {
+            transition: all 0.3s ease-in-out;
+        }
+        #tarifas-arrow, #peso-arrow {
+            transition: transform 0.3s ease-in-out;
+        }
+        
+        .loading-dots span {
+            animation: blink 1.4s infinite both;
+        }
+        .loading-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        .loading-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        @keyframes blink {
+            0% { opacity: 0.2; }
+            20% { opacity: 1; }
+            100% { opacity: 0.2; }
+        }
+
+        /* --- Animación del Balancín Mejorada --- */
+        .pumpjack-beam {
+            transform-origin: 54px 50px;
+            animation: beam-rock-smooth 4s ease-in-out infinite;
+        }
+        .pumpjack-crank {
+            transform-origin: 35px 95px;
+            animation: crank-rotate-smooth 4s linear infinite;
+        }
+        .pumpjack-cable {
+            transform-origin: 105px 42px; /* Top of the head */
+            animation: cable-stretch 4s ease-in-out infinite;
+        }
+        .oil-drip {
+            animation: oil-drip-animation 4s linear infinite 1s; /* Start with a delay */
+            opacity: 0;
+        }
+
+        @keyframes beam-rock-smooth {
+            0%, 100% { transform: rotate(10deg); }
+            50% { transform: rotate(-10deg); }
+        }
+        @keyframes crank-rotate-smooth {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes cable-stretch {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.9); }
+        }
+        @keyframes oil-drip-animation {
+            0%, 49% { opacity: 0; transform: translateY(0); }
+            50% { opacity: 1; transform: translateY(0); }
+            90% { opacity: 1; transform: translateY(5px); }
+            100% { opacity: 0; transform: translateY(8px); }
+        }
+    </style>
+</head>
+<body class="bg-white text-slate-800 flex items-center justify-center min-h-screen p-4">
+    <!-- Contenedor principal con layout de 2 columnas y alineación vertical ajustada -->
+    <div class="w-full max-w-6xl grid grid-cols-1 md:grid-cols-2 gap-8 md:items-start">
+        
+        <!-- Columna Izquierda: Entradas y Acciones -->
+        <div class="main-card">
+            <header class="mb-6 md:mb-8 text-center">
+                <img src="https://i.postimg.cc/VNSN6KgD/LOGO-OK.png" alt="Logo Transhicol" class="header-logo mx-auto">
+                <h1 class="text-2xl md:text-3xl font-bold text-sky-700">Calculadora de Conversión y Tarifas</h1>
+                <p class="text-sm text-slate-600 mt-1">Transhicol - Herramienta Profesional</p>
+            </header>
+
+            <div class="space-y-6">
+                <div class="input-font-increased">
+                    <label for="barriles" class="block font-bold text-slate-700 mb-1 input-label-enlarged">Barriles de Petróleo (BBL)</label>
+                    <input type="number" id="barriles" name="barriles" placeholder="Ej: 1000" class="w-full p-3 bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 hover:border-sky-500 transition-all duration-300">
+                </div>
+
+                <div class="input-font-increased">
+                    <label for="gradosAPI" class="block font-bold text-slate-700 mb-1 input-label-enlarged">Grados API</label>
+                    <input type="number" id="gradosAPI" name="gradosAPI" placeholder="Ej: 30" class="w-full p-3 bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 hover:border-sky-500 transition-all duration-300">
+                </div>
+
+                <!-- SECCIÓN PESO VEHICULAR -->
+                <div class="optional-field-group">
+                    <h3 id="peso-toggle" class="text-xl font-semibold text-sky-700 mb-4 text-center results-section-title-enlarged cursor-pointer flex items-center justify-center space-x-2 select-none hover:text-orange-600 transition-colors duration-300">
+                        <span>Peso Vehicular (Opcional)</span>
+                        <svg id="peso-arrow" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </h3>
+                    <div id="peso-content" class="hidden space-y-4">
+                        <div class="input-font-increased">
+                            <label for="pesoVehiculoVacio" class="block font-bold text-slate-700 mb-1 input-label-enlarged">Peso Vehículo Vacío (kg)</label>
+                            <input type="number" id="pesoVehiculoVacio" name="pesoVehiculoVacio" placeholder="Ej: 11340" class="w-full p-3 bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 hover:border-sky-500 transition-all duration-300">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN TARIFAS -->
+                <div class="optional-field-group">
+                    <h3 id="tarifas-toggle" class="text-xl font-semibold text-sky-700 mb-4 text-center results-section-title-enlarged cursor-pointer flex items-center justify-center space-x-2 select-none hover:text-orange-600 transition-colors duration-300">
+                        <span>Tarifas (Opcional)</span>
+                        <svg id="tarifas-arrow" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </h3>
+                    <div id="tarifas-content" class="hidden space-y-4">
+                        <div class="input-font-increased">
+                            <label for="tarifaCliente" class="block font-bold text-slate-700 mb-1 input-label-enlarged">Tarifa Cliente por Galón ($)</label>
+                            <input type="number" id="tarifaCliente" name="tarifaCliente" placeholder="Ej: 0.50" class="w-full p-3 bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 hover:border-sky-500 transition-all duration-300">
+                        </div>
+                        <div class="input-font-increased">
+                            <label for="tarifaTercero" class="block font-bold text-slate-700 mb-1 input-label-enlarged">Tarifa Tercero por Galón ($)</label>
+                            <input type="number" id="tarifaTercero" name="tarifaTercero" placeholder="Ej: 0.45" class="w-full p-3 bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 hover:border-sky-500 transition-all duration-300">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 space-y-3 pt-6 border-t border-slate-300">
+                    <button id="calcularBtn" class="w-full bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 ease-in-out transform hover:-translate-y-1 button-font-increased hover:ring-4 hover:ring-orange-400 hover:ring-opacity-50">
+                        Calcular Conversión y Tarifas
+                    </button>
+                    <button id="resetearBtn" class="w-full bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-700 hover:to-blue-800 text-white font-bold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 ease-in-out transform hover:-translate-y-1 button-font-increased hover:ring-4 hover:ring-sky-400 hover:ring-opacity-50">
+                        Resetear Datos Ingresados
+                    </button>
+                </div>
+                 <div id="messageArea" class="mt-3 text-center text-orange-600 text-sm">
+                    <!-- Los mensajes de error o informativos aparecerán aquí -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna Derecha: Resultados (con margen superior para alinear) -->
+        <div class="main-card md:mt-56">
+            <div id="resultados" class="space-y-4 hidden">
+                <h2 class="text-xl font-semibold text-sky-700 mb-4 text-center results-section-title-enlarged">Resultados de la Conversión</h2>
+                
+                <div class="bg-slate-100 p-4 rounded-lg shadow border border-slate-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="results-label-base text-increased-10">Galones (gal)</p>
+                            <p id="resultadoGalones" class="mt-1 text-sky-700 results-value-enlarged">--</p>
+                        </div>
+                        <button id="copyGalonesBtn" class="bg-slate-200 hover:bg-slate-300 text-slate-600 font-semibold text-xs py-1 px-3 rounded-full flex items-center space-x-2 transition-all duration-300 hover:scale-110 hover:shadow-md">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            <span>COPIAR</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-slate-100 p-4 rounded-lg shadow border border-slate-200">
+                     <div class="flex items-center justify-between">
+                        <div>
+                            <p class="results-label-base text-increased-10">Peso Total Carga (kg)</p>
+                            <p id="resultadoKilogramos" class="mt-1 text-green-600 results-value-enlarged">--</p>
+                        </div>
+                        <button id="copyKilosBtn" class="bg-slate-200 hover:bg-slate-300 text-slate-600 font-semibold text-xs py-1 px-3 rounded-full flex items-center space-x-2 transition-all duration-300 hover:scale-110 hover:shadow-md">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            <span>COPIAR</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- RESULTADO DE PESO TOTAL VEHICULAR -->
+                <div id="resultadoPesoTotalDiv" class="bg-slate-100 p-4 rounded-lg shadow border border-slate-200 hidden">
+                    <p class="results-label-base text-increased-10">Peso Total Vehículo (kg)</p>
+                    <p id="resultadoPesoTotalVehiculo" class="mt-1 text-indigo-600 results-value-enlarged">--</p>
+                </div>
+
+
+                <div id="resultadosTarifas" class="pt-6 border-t border-slate-300 space-y-4 hidden">
+                     <h2 class="text-xl font-semibold text-sky-700 mb-4 text-center results-section-title-enlarged">Resultados de Tarifas</h2>
+                    <div class="bg-slate-100 p-4 rounded-lg shadow border border-slate-200">
+                        <p class="results-label-base text-increased-10">Total a Cobrar al Cliente ($)</p>
+                        <p id="resultadoTotalCliente" class="mt-1 text-orange-600 results-value-enlarged">--</p>
+                    </div>
+                    <div class="bg-slate-100 p-4 rounded-lg shadow border border-slate-200 mt-4">
+                        <p class="results-label-base text-increased-10">Total a Pagar al Proveedor ($)</p>
+                        <p id="resultadoTotalTercero" class="mt-1 text-red-600 results-value-enlarged">--</p>
+                    </div>
+                </div>
+            </div>
+             <!-- Placeholder para cuando no hay resultados -->
+            <div id="no-results-placeholder" class="text-center text-slate-500 py-16">
+                <!-- Nueva Animación SVG Mejorada -->
+                <svg class="w-32 h-32 mx-auto mb-4 text-sky-600" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" stroke-linecap="round" stroke-linejoin="round">
+                    <!-- Ground -->
+                    <path d="M5 115 H115" stroke="currentColor" stroke-width="2"/>
+                    
+                    <!-- Base Structure -->
+                    <g fill="currentColor" stroke="currentColor" stroke-width="1.5">
+                        <path d="M20 115 L30 85 H70 L80 115 Z" fill-opacity="0.1"/>
+                        <path d="M48 85 L50 45 H58 L60 85 Z"/>
+                    </g>
+                    
+                    <!-- Mechanism -->
+                    <g class="pumpjack">
+                        <!-- Beam -->
+                        <g class="pumpjack-beam">
+                            <path d="M54 50 L100 40 L98 45 L56 55 Z" fill="currentColor" stroke-width="1.5"/>
+                            <path d="M95 41 A 15 15 0 0 1 105 20 L110 20 L95 45 Z" fill="currentColor" stroke-width="1.5"/>
+                            <line class="pumpjack-cable" x1="105" y1="20" x2="105" y2="115" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>
+                        </g>
+                        
+                        <!-- Counterweight & Pitman Arm -->
+                        <g class="pumpjack-crank">
+                            <circle cx="35" cy="95" r="10" fill="currentColor" stroke-width="1.5"/>
+                            <line x1="35" y1="85" x2="65" y2="53" stroke="currentColor" stroke-width="2.5"/>
+                        </g>
+        
+                        <!-- Pivot -->
+                        <circle cx="54" cy="50" r="4" fill="currentColor"/>
+                        <circle cx="54" cy="50" r="2" fill="white" fill-opacity="0.5"/>
+                    </g>
+        
+                    <!-- Oil Drip -->
+                    <circle class="oil-drip" cx="105" cy="115" r="2" fill="black"/>
+                </svg>
+                <h3 class="text-lg font-semibold loading-dots">Calculando<span>.</span><span>.</span><span>.</span></h3>
+                <p class="text-sm">Por favor, espere.</p>
+            </div>
+
+            <div class="formulas-card mt-8">
+                <h3 class="formulas-title">Fórmulas Utilizadas:</h3>
+                <ul class="formulas-list">
+                    <li>Galones = Barriles × 42</li>
+                    <li>Kilogramos = Galones × 3.7854 × Densidad</li>
+                    <li>Peso Total = Peso Vehículo + Peso Total Carga</li>
+                    <li>Total Cliente = Galones × Tarifa Cliente</li>
+                    <li>Total Proveedor = Galones × Tarifa Tercero</li>
+                </ul>
+            </div>
+
+             <footer class="mt-8 text-left text-xs text-slate-500">
+                © 2025 TRANSHICOL diseñado y creado por Ing. Jhoan Garzón
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        // Tabla de densidades API a kg/L
+        const DENSIDADES_API = {
+            0: 1.074, 1: 1.066, 2: 1.058, 3: 1.050, 4: 1.042, 5: 1.034, 6: 1.027, 7: 1.020, 8: 1.012, 9: 1.005, 10: 0.998, 11: 0.991, 12: 0.984, 13: 0.977, 14: 0.970, 15: 0.964, 16: 0.957, 17: 0.951, 18: 0.944, 19: 0.938, 20: 0.932, 21: 0.926, 22: 0.920, 23: 0.914, 24: 0.908, 25: 0.902, 26: 0.896, 27: 0.891, 28: 0.885, 29: 0.880, 30: 0.874, 31: 0.869, 32: 0.864, 33: 0.858, 34: 0.853, 35: 0.848, 36: 0.843, 37: 0.838, 38: 0.833, 39: 0.828, 40: 0.823, 41: 0.818, 42: 0.816, 43: 0.811, 44: 0.806, 45: 0.802, 46: 0.797, 47: 0.793, 48: 0.788, 49: 0.784, 50: 0.780, 51: 0.775, 52: 0.771, 53: 0.767, 54: 0.763, 55: 0.759, 56: 0.755, 57: 0.751, 58: 0.747, 59: 0.743, 60: 0.739, 61: 0.735, 62: 0.731, 63: 0.727, 64: 0.722, 65: 0.718, 66: 0.714, 67: 0.710, 68: 0.706, 69: 0.702, 70: 0.698, 71: 0.694, 72: 0.690, 73: 0.686, 74: 0.682, 75: 0.679, 76: 0.675, 77: 0.671, 78: 0.667, 79: 0.664, 80: 0.660, 81: 0.656, 82: 0.653, 83: 0.649, 84: 0.646, 85: 0.642, 86: 0.639, 87: 0.635, 88: 0.632, 89: 0.628, 90: 0.625, 91: 0.622, 92: 0.618, 93: 0.615, 94: 0.612, 95: 0.608, 96: 0.605, 97: 0.602, 98: 0.599, 99: 0.596, 100: 0.593
+        };
+
+        // Constantes de conversión
+        const GALONES_POR_BARRIL = 42;
+        const FACTOR_GAL_A_KG_BASE = 3.7854;
+
+        // --- Elementos del DOM ---
+        const barrilesInput = document.getElementById('barriles');
+        const gradosAPIInput = document.getElementById('gradosAPI');
+        const tarifaClienteInput = document.getElementById('tarifaCliente');
+        const tarifaTerceroInput = document.getElementById('tarifaTercero');
+        const calcularBtn = document.getElementById('calcularBtn');
+        const resetearBtn = document.getElementById('resetearBtn');
+        const copyGalonesBtn = document.getElementById('copyGalonesBtn');
+        const copyKilosBtn = document.getElementById('copyKilosBtn');
+        
+        const resultadosDiv = document.getElementById('resultados');
+        const noResultsPlaceholder = document.getElementById('no-results-placeholder');
+        const resultadoGalonesP = document.getElementById('resultadoGalones');
+        const resultadoKilogramosP = document.getElementById('resultadoKilogramos');
+        
+        const resultadosTarifasDiv = document.getElementById('resultadosTarifas');
+        const resultadoTotalClienteP = document.getElementById('resultadoTotalCliente');
+        const resultadoTotalTerceroP = document.getElementById('resultadoTotalTercero');
+        
+        const messageArea = document.getElementById('messageArea');
+        
+        // Elementos para la sección desplegable de tarifas
+        const tarifasToggle = document.getElementById('tarifas-toggle');
+        const tarifasContent = document.getElementById('tarifas-content');
+        const tarifasArrow = document.getElementById('tarifas-arrow');
+
+        // --- Nuevos Elementos para Peso Vehicular ---
+        const pesoToggle = document.getElementById('peso-toggle');
+        const pesoArrow = document.getElementById('peso-arrow');
+        const pesoContent = document.getElementById('peso-content');
+        const pesoVehiculoVacioInput = document.getElementById('pesoVehiculoVacio');
+        const resultadoPesoTotalDiv = document.getElementById('resultadoPesoTotalDiv');
+        const resultadoPesoTotalVehiculoP = document.getElementById('resultadoPesoTotalVehiculo');
+
+        /**
+         * Obtiene la densidad a partir de los grados API.
+         * Redondea el valor API para buscar en la tabla.
+         * @param {number} api - Los grados API del crudo.
+         * @returns {number|undefined} La densidad en kg/L o undefined si no se encuentra.
+         */
+        function getDensidad(api) {
+            const apiRedondeado = Math.round(api); 
+            return DENSIDADES_API[apiRedondeado] || DENSIDADES_API[api];
+        }
+
+        /**
+         * Formatea un número como moneda colombiana (COP).
+         * @param {number} value - El valor numérico a formatear.
+         * @returns {string} El valor formateado como moneda.
+         */
+        function formatCurrency(value) {
+            if (isNaN(value) || value === null) return '--';
+            return value.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        
+        /**
+         * Formatea un número con separadores de miles y decimales.
+         * @param {number} value - El valor numérico a formatear.
+         * @param {number} minDigits - Mínimo de decimales.
+         * @param {number} maxDigits - Máximo de decimales.
+         * @returns {string} El número formateado.
+         */
+        function formatNumber(value, minDigits = 2, maxDigits = 2) {
+            if (isNaN(value) || value === null) return '--';
+            return value.toLocaleString('es-CO', {minimumFractionDigits: minDigits, maximumFractionDigits: maxDigits, useGrouping: true });
+        }
+
+        /**
+         * Resetea todos los campos de entrada y los resultados a su estado inicial.
+         */
+        function resetearValores() {
+            barrilesInput.value = '';
+            gradosAPIInput.value = '';
+            tarifaClienteInput.value = '';
+            tarifaTerceroInput.value = '';
+            pesoVehiculoVacioInput.value = ''; // Limpiar nuevo campo
+            
+            resultadosDiv.classList.add('hidden');
+            noResultsPlaceholder.classList.remove('hidden');
+
+            // Ocultar y resetear la sección de tarifas
+            if (!tarifasContent.classList.contains('hidden')) {
+                tarifasContent.classList.add('hidden');
+                tarifasArrow.classList.remove('rotate-180');
+            }
+            // Ocultar y resetear la nueva sección de peso
+            if (!pesoContent.classList.contains('hidden')) {
+                pesoContent.classList.add('hidden');
+                pesoArrow.classList.remove('rotate-180');
+            }
+
+            messageArea.textContent = '';
+            barrilesInput.focus();
+        }
+
+        /**
+         * Copia el contenido de un elemento de resultado al portapapeles.
+         * @param {string} elementId - El ID del elemento del cual copiar el texto.
+         * @param {HTMLElement} buttonElement - El botón que activó la función.
+         */
+        function copyToClipboard(elementId, buttonElement) {
+            const resultElement = document.getElementById(elementId);
+            // Reemplazar los puntos de miles para copiar un número plano
+            const valueToCopy = resultElement.textContent.replace(/\./g, '').split(' ')[0]; 
+
+            if (!valueToCopy || valueToCopy === '--') return; 
+
+            const textarea = document.createElement('textarea');
+            textarea.value = valueToCopy;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const originalText = buttonElement.querySelector('span').textContent;
+            buttonElement.querySelector('span').textContent = '¡Copiado!';
+            setTimeout(() => {
+                buttonElement.querySelector('span').textContent = originalText;
+            }, 2000);
+        }
+
+        /**
+         * Función principal que se ejecuta al hacer clic en "Calcular".
+         * Realiza todas las validaciones y cálculos.
+         */
+        function calcularConversionYTarifas() {
+            messageArea.textContent = '';
+
+            const barriles = parseFloat(barrilesInput.value);
+            const gradosAPIValue = parseFloat(gradosAPIInput.value);
+
+            // Validación de entradas principales
+            if (isNaN(barriles) || barriles <= 0) {
+                messageArea.textContent = 'Por favor, ingrese un valor válido y positivo para los barriles.';
+                barrilesInput.focus();
+                return;
+            }
+
+            if (isNaN(gradosAPIValue)) { 
+                messageArea.textContent = 'Por favor, ingrese un valor numérico para los Grados API.';
+                gradosAPIInput.focus();
+                return;
+            }
+            
+            const densidad = getDensidad(gradosAPIValue);
+
+            if (densidad === undefined) {
+                let errorMsg = `No se encontró una densidad para los Grados API ${gradosAPIValue}. `;
+                const apiEnteroMasCercano = Math.round(gradosAPIValue);
+                 if (DENSIDADES_API.hasOwnProperty(apiEnteroMasCercano) && apiEnteroMasCercano !== gradosAPIValue){ 
+                     errorMsg += `El valor entero más cercano en tabla es ${apiEnteroMasCercano} (${DENSIDADES_API[apiEnteroMasCercano]} kg/L). `;
+                }
+                errorMsg += `Verifique la tabla (valores API enteros de 0 a 100).`;
+                messageArea.textContent = errorMsg;
+                gradosAPIInput.focus();
+                return;
+            }
+            
+            // --- CÁLCULOS PRINCIPALES ---
+            const galones = barriles * GALONES_POR_BARRIL;
+            const kilogramos = galones * FACTOR_GAL_A_KG_BASE * densidad;
+
+            resultadoGalonesP.textContent = `${formatNumber(galones)} gal`; 
+            resultadoKilogramosP.textContent = `${formatNumber(kilogramos)} kg`;
+            
+            noResultsPlaceholder.classList.add('hidden');
+            resultadosDiv.classList.remove('hidden');
+
+            // --- LÓGICA DE TARIFAS (Opcional) ---
+            const tarifaCliente = parseFloat(tarifaClienteInput.value);
+            const tarifaTercero = parseFloat(tarifaTerceroInput.value);
+            
+            if(tarifaClienteInput.value.trim() !== "" || tarifaTerceroInput.value.trim() !== ""){
+                if (tarifaClienteInput.value.trim() !== "" && !isNaN(tarifaCliente)) {
+                    resultadoTotalClienteP.textContent = formatCurrency(galones * tarifaCliente);
+                } else {
+                     resultadoTotalClienteP.textContent = 'N/A';
+                }
+
+                if (tarifaTerceroInput.value.trim() !== "" && !isNaN(tarifaTercero)) {
+                    resultadoTotalTerceroP.textContent = formatCurrency(galones * tarifaTercero);
+                } else {
+                    resultadoTotalTerceroP.textContent = 'N/A';
+                }
+                resultadosTarifasDiv.classList.remove('hidden');
+            } else {
+                resultadosTarifasDiv.classList.add('hidden');
+            }
+
+            // --- NUEVA LÓGICA DE PESO VEHICULAR (Opcional) ---
+            const pesoVacio = parseFloat(pesoVehiculoVacioInput.value);
+            if(pesoVehiculoVacioInput.value.trim() !== "" && !isNaN(pesoVacio) && pesoVacio > 0) {
+                const pesoTotalVehiculo = pesoVacio + kilogramos;
+                resultadoPesoTotalVehiculoP.textContent = `${formatNumber(pesoTotalVehiculo)} kg`;
+                resultadoPesoTotalDiv.classList.remove('hidden');
+            } else {
+                resultadoPesoTotalDiv.classList.add('hidden');
+            }
+        }
+
+        // --- Event Listeners ---
+        calcularBtn.addEventListener('click', calcularConversionYTarifas);
+        resetearBtn.addEventListener('click', resetearValores);
+        copyGalonesBtn.addEventListener('click', function() { copyToClipboard('resultadoGalones', this); });
+        copyKilosBtn.addEventListener('click', function() { copyToClipboard('resultadoKilogramos', this); });
+
+        // Listener para desplegar/ocultar sección de tarifas
+        tarifasToggle.addEventListener('click', () => {
+            tarifasContent.classList.toggle('hidden');
+            tarifasArrow.classList.toggle('rotate-180');
+        });
+        
+        // Nuevo listener para desplegar/ocultar la sección de peso
+        pesoToggle.addEventListener('click', () => {
+            pesoContent.classList.toggle('hidden');
+            pesoArrow.classList.toggle('rotate-180');
+        });
+
+        // Listeners para la tecla "Enter" en todos los campos de entrada
+        const inputs = [barrilesInput, gradosAPIInput, tarifaClienteInput, tarifaTerceroInput, pesoVehiculoVacioInput];
+        inputs.forEach(input => {
+            input.addEventListener('keypress', function(event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault(); 
+                    calcularConversionYTarifas();
+                }
+            });
+        });
+
+    </script>
+</body>
+</html>
